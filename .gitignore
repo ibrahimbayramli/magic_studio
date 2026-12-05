@@ -1,0 +1,15 @@
+# Swift Package Manager / Xcode derleme çıktıları
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Uygulama paketleri ve dağıtım arşivleri
+*.app/
+*.zip
+*.dmg
+dist/
+
+# macOS
+.DS_Store
