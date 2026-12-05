@@ -19,30 +19,31 @@ macOS için yerel (SwiftUI) Magic Mouse kontrol uygulaması.
 Uygulamada sabit bir cihaz bilgisi yoktur: Magic Mouse her açılışta Bluetooth ve IOKit
 üzerinden bulunur, bu yüzden hangi Mac'te çalışırsa oradaki fareyi gösterir.
 
-## Kurulum
+## İndir
 
-1. [Releases](https://github.com/ibrahimbayramli/magic_studio/releases) sayfasından son sürümün
-   `MagicStudio-0.0.x.zip` dosyasını indirin ve açın.
-2. `Magic Studio.app` dosyasını **Uygulamalar** klasörüne taşıyın.
-3. Uygulama Apple tarafından imzalanmadığı için ilk açılışta macOS uyarı verir. Uygulamaya sağ tıklayıp
-   **Aç**'ı seçin veya Terminal'de şunu çalıştırın:
+**[⬇ Magic Studio'yu indir (.dmg)](https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.dmg)**
+· [.zip](https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.zip)
+· [Tüm sürümler](https://github.com/ibrahimbayramli/magic_studio/releases)
+
+1. `MagicStudio.dmg` dosyasını açın ve **Magic Studio**'yu **Applications** klasörüne sürükleyin.
+2. Uygulama Apple Developer kimliğiyle imzalanmadığı için ilk açılışta macOS engeller.
+   **Sistem Ayarları › Gizlilik ve Güvenlik** bölümünde **Yine de Aç**'a tıklayın veya Terminal'de:
 
    ```bash
    xattr -cr "/Applications/Magic Studio.app"
    ```
 
+Apple Silicon ve Intel Mac'lerde çalışır, macOS 14 (Sonoma) veya üzeri gerekir.
+
 ## Sürümler
 
-`main` dalına yapılan her push, GitHub Actions ile otomatik olarak yeni bir sürüm oluşturur:
-`0.0.1`, `0.0.2`, `0.0.3`… Uygulama Apple Silicon ve Intel Mac'ler için derlenir ve
-Releases sayfasına eklenir (bkz. `.github/workflows/release.yml`).
+`main` dalına gelen her commit otomatik olarak yeni bir sürüm üretir: `0.0.1`, `0.0.2`, `0.0.3`…
+GitHub Actions uygulamayı derler, `.dmg` ve `.zip` olarak [Releases](https://github.com/ibrahimbayramli/magic_studio/releases)
+sayfasına yükler (bkz. `.github/workflows/release.yml`). Derleme yapmanıza gerek yoktur.
 
-## Gereksinimler
+## Kaynaktan derleme
 
-- macOS 14 (Sonoma) veya üzeri
-- Xcode veya Xcode Command Line Tools (Swift 5.10+)
-
-## Derleme ve çalıştırma
+Gereksinimler: macOS 14 veya üzeri, Xcode veya Xcode Command Line Tools (Swift 5.10+).
 
 ```bash
 swift run -c release        # doğrudan çalıştır

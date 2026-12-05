@@ -1,8 +1,12 @@
 # main dalına yapılan her push'ta:
-#   1. Son v0.0.x etiketini bulur ve bir artırır (ilk sürüm 0.0.1; hep 0.0.x olarak artar)
+#   1. Sürüm numarasını hesaplar: 0.0.x, x = commit sayısı - 1 (bu pipeline'ı ekleyen commit 0.0.1).
+#      Her commit sürümü tam olarak 1 artırır ve sürüm hep 0.0.x olarak kalır.
 #   2. Uygulamayı Apple Silicon + Intel için derler, sürüm numarasını pakete yazar
-#   3. GitHub Release oluşturur ve zip dosyasını ekler
-# Derleme başarısız olursa etiket oluşturulmaz, numara bir sonraki push'ta kullanılır.
+#   3. Kurulum için .dmg ve .zip oluşturur, GitHub Release olarak yayınlar
+#
+# Son sürümün sabit indirme linkleri:
+#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.dmg
+#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.zip
 name: Release
 
 on:
@@ -12,7 +16,7 @@ on:
 permissions:
   contents: write
 
-# Aynı anda iki push gelirse sırayla çalışsın, aynı numarayı iki kez almasın
+# Aynı anda iki push gelirse sırayla çalışsın
 concurrency:
   group: release
   cancel-in-progress: false
@@ -29,27 +33,40 @@ jobs:
       - name: Sürüm numarasını hesapla
         id: version
         run: |
-          git fetch --tags --force
-          last=$(git tag -l 'v0.0.*' | sed 's/^v0\.0\.//' | grep -E '^[0-9]+$' | sort -n | tail -1)
-          next=$(( ${last:-0} + 1 ))
-          echo "version=0.0.$next" >> "$GITHUB_OUTPUT"
-          echo "Yeni sürüm: 0.0.$next"
-
-      - name: Swift sürümü
-        run: swift --version
+          count=$(git rev-list --count HEAD)
+          version="0.0.$(( count - 1 ))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$version zaten yayınlanmış, atlanıyor."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Yeni sürüm: $version"
+          fi
 
       - name: Derle
-        run: VERSION="${{ steps.version.outputs.version }}" UNIVERSAL=1 ./build-app.sh
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          swift --version
+          VERSION="${{ steps.version.outputs.version }}" UNIVERSAL=1 ./build-app.sh
 
-      - name: Paketle
-        run: ditto -c -k --keepParent "Magic Studio.app" "MagicStudio-${{ steps.version.outputs.version }}.zip"
+      - name: DMG ve ZIP oluştur
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          mkdir -p dmg
+          cp -R "Magic Studio.app" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Magic Studio" -srcfolder dmg -ov -format UDZO MagicStudio.dmg
+          ditto -c -k --keepParent "Magic Studio.app" MagicStudio.zip
 
-      - name: Release oluştur
+      - name: Release yayınla
+        if: steps.version.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.version.outputs.version }}"
-          gh release create "v$v" "MagicStudio-$v.zip" \
+          gh release create "v$v" MagicStudio.dmg MagicStudio.zip \
             --title "Magic Studio $v" \
             --target "$GITHUB_SHA" \
+            --latest \
             --generate-notes
