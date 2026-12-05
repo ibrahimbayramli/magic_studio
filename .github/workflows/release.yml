@@ -2,12 +2,13 @@
 #   1. Sürüm numarasını hesaplar: 0.0.x, x = commit sayısı - 1 (bu pipeline'ı ekleyen commit 0.0.1).
 #      Her commit sürümü tam olarak 1 artırır ve sürüm hep 0.0.x olarak kalır.
 #   2. Uygulamayı Apple Silicon + Intel için derler, sürüm numarasını pakete yazar
-#   3. Kurulum gerektirmeyen, indir-çalıştır .dmg ve .zip oluşturur ve GitHub Release olarak yayınlar
-#      (DMG'de yalnızca uygulama var; açılan pencereden doğrudan çalıştırılır)
+#   3. İki DMG ve bir ZIP oluşturur, GitHub Release olarak yayınlar:
+#        MagicStudio-Installer.dmg  kurulum ekranlı (Applications'a sürükle)
+#        MagicStudio-Portable.dmg   taşınabilir (yalnızca uygulama, doğrudan çalışır)
+#        MagicStudio.zip            taşınabilir zip
 #
 # Son sürümün sabit indirme linkleri:
-#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.dmg
-#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.zip
+#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/<dosya adı>
 name: Release
 
 on:
@@ -54,9 +55,17 @@ jobs:
       - name: DMG ve ZIP oluştur
         if: steps.version.outputs.exists == 'false'
         run: |
-          mkdir -p dmg
-          cp -R "Magic Studio.app" dmg/
-          hdiutil create -volname "Magic Studio" -srcfolder dmg -ov -format UDZO MagicStudio.dmg
+          # Taşınabilir: yalnızca uygulama
+          mkdir -p portable
+          cp -R "Magic Studio.app" portable/
+          hdiutil create -volname "Magic Studio" -srcfolder portable -ov -format UDZO MagicStudio-Portable.dmg
+
+          # Kurulum ekranlı: uygulama + Applications kısayolu
+          mkdir -p installer
+          cp -R "Magic Studio.app" installer/
+          ln -s /Applications installer/Applications
+          hdiutil create -volname "Magic Studio" -srcfolder installer -ov -format UDZO MagicStudio-Installer.dmg
+
           ditto -c -k --keepParent "Magic Studio.app" MagicStudio.zip
 
       - name: Release yayınla
@@ -65,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.version.outputs.version }}"
-          gh release create "v$v" MagicStudio.dmg MagicStudio.zip \
+          gh release create "v$v" MagicStudio-Installer.dmg MagicStudio-Portable.dmg MagicStudio.zip \
             --title "Magic Studio $v" \
             --target "$GITHUB_SHA" \
             --latest \
