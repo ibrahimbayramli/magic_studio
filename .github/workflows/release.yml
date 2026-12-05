@@ -2,9 +2,11 @@
 #   1. Sürüm numarasını hesaplar: 0.0.x, x = commit sayısı - 1 (bu pipeline'ı ekleyen commit 0.0.1).
 #      Her commit sürümü tam olarak 1 artırır ve sürüm hep 0.0.x olarak kalır.
 #   2. Uygulamayı Apple Silicon + Intel için derler, sürüm numarasını pakete yazar
-#   3. Kurulum gerektirmeyen, indir-çalıştır .zip oluşturur ve GitHub Release olarak yayınlar
+#   3. Kurulum gerektirmeyen, indir-çalıştır .dmg ve .zip oluşturur ve GitHub Release olarak yayınlar
+#      (DMG'de yalnızca uygulama var; açılan pencereden doğrudan çalıştırılır)
 #
-# Son sürümün sabit indirme linki:
+# Son sürümün sabit indirme linkleri:
+#   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.dmg
 #   https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.zip
 name: Release
 
@@ -49,9 +51,13 @@ jobs:
           swift --version
           VERSION="${{ steps.version.outputs.version }}" UNIVERSAL=1 ./build-app.sh
 
-      - name: ZIP oluştur
+      - name: DMG ve ZIP oluştur
         if: steps.version.outputs.exists == 'false'
-        run: ditto -c -k --keepParent "Magic Studio.app" MagicStudio.zip
+        run: |
+          mkdir -p dmg
+          cp -R "Magic Studio.app" dmg/
+          hdiutil create -volname "Magic Studio" -srcfolder dmg -ov -format UDZO MagicStudio.dmg
+          ditto -c -k --keepParent "Magic Studio.app" MagicStudio.zip
 
       - name: Release yayınla
         if: steps.version.outputs.exists == 'false'
@@ -59,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.version.outputs.version }}"
-          gh release create "v$v" MagicStudio.zip \
+          gh release create "v$v" MagicStudio.dmg MagicStudio.zip \
             --title "Magic Studio $v" \
             --target "$GITHUB_SHA" \
             --latest \
