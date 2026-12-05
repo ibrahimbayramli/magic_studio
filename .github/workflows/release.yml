@@ -1,0 +1,55 @@
+# main dalına yapılan her push'ta:
+#   1. Son v0.0.x etiketini bulur ve bir artırır (ilk sürüm 0.0.1; hep 0.0.x olarak artar)
+#   2. Uygulamayı Apple Silicon + Intel için derler, sürüm numarasını pakete yazar
+#   3. GitHub Release oluşturur ve zip dosyasını ekler
+# Derleme başarısız olursa etiket oluşturulmaz, numara bir sonraki push'ta kullanılır.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Aynı anda iki push gelirse sırayla çalışsın, aynı numarayı iki kez almasın
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sürüm numarasını hesapla
+        id: version
+        run: |
+          git fetch --tags --force
+          last=$(git tag -l 'v0.0.*' | sed 's/^v0\.0\.//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+          next=$(( ${last:-0} + 1 ))
+          echo "version=0.0.$next" >> "$GITHUB_OUTPUT"
+          echo "Yeni sürüm: 0.0.$next"
+
+      - name: Swift sürümü
+        run: swift --version
+
+      - name: Derle
+        run: VERSION="${{ steps.version.outputs.version }}" UNIVERSAL=1 ./build-app.sh
+
+      - name: Paketle
+        run: ditto -c -k --keepParent "Magic Studio.app" "MagicStudio-${{ steps.version.outputs.version }}.zip"
+
+      - name: Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          gh release create "v$v" "MagicStudio-$v.zip" \
+            --title "Magic Studio $v" \
+            --target "$GITHUB_SHA" \
+            --generate-notes
