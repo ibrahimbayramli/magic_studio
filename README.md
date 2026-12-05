@@ -11,9 +11,9 @@ macOS için Magic Mouse kontrol uygulaması.
 
 ## İndir
 
-**[Magic Studio'yu indir (.dmg)](https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.dmg)**
+**[Magic Studio'yu indir](https://github.com/ibrahimbayramli/magic_studio/releases/latest/download/MagicStudio.zip)**
 
-Uygulamayı **Applications** klasörüne sürükleyin. İlk açılışta macOS uyarı verirse
+Kurulum gerekmez: zip'i açın ve **Magic Studio**'yu çalıştırın. İlk açılışta macOS uyarı verirse
 **Sistem Ayarları › Gizlilik ve Güvenlik › Yine de Aç**'a tıklayın.
 
 macOS 14 veya üzeri gerekir.
